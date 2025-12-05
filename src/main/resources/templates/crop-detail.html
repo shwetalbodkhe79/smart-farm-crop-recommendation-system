@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title th:text="${crop != null} ? ${crop.name} : 'Crop Detail'">Crop Detail</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{
+          --bg:#f4f6fb; --card:#fff; --muted:#6b7280; --accent:#4a2acf; --radius:12px; --shadow:0 10px 30px rgba(18,25,40,0.06);
+        }
+        .dark { --bg:#061124; --card:#071022; --muted:#9aa4b2; --shadow:0 10px 30px rgba(0,0,0,0.6); }
+
+        body{ font-family:Inter,system-ui,Segoe UI,Roboto,Arial; margin:0; background:var(--bg); padding:28px; color: #0b1220;}
+        .page{ max-width:980px; margin:0 auto; }
+        .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+        a.back{ color:var(--muted); text-decoration:none; font-weight:600; border-radius:8px; padding:8px 10px; background:transparent; }
+        .detail { background:var(--card); padding:18px; border-radius:var(--radius); box-shadow:var(--shadow); display:flex; gap:20px; align-items:flex-start; }
+        .thumb { flex:0 0 380px; }
+        .thumb img { width:100%; height:320px; object-fit:cover; border-radius:10px; }
+        .info { flex:1; }
+        .title { display:flex; gap:12px; align-items:center; }
+        h2{ margin:0; font-size:26px; }
+        .chips{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+        .chip { background:linear-gradient(90deg,rgba(74,42,207,0.08), rgba(74,42,207,0.02)); padding:6px 10px; border-radius:999px; color:var(--muted); font-weight:600; }
+        .icons-row{ display:flex; gap:18px; align-items:center; margin-top:14px; color:var(--muted); }
+        .icons-row div{ display:flex; gap:8px; align-items:center; font-size:14px; }
+        .section{ margin-top:16px; }
+        .section h4{ margin:0 0 8px 0; font-size:16px; }
+        .related { margin-top:20px; }
+        .related-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; }
+        .related-card{ background:var(--card); padding:8px; border-radius:10px; box-shadow:var(--shadow); display:flex; gap:8px; align-items:center; }
+        .related-card img{ width:78px; height:56px; object-fit:cover; border-radius:8px; }
+        .small { font-size:13px; color:var(--muted); }
+        @media (max-width:900px){
+          .detail{ flex-direction:column; }
+          .thumb{ width:100%; flex:unset; }
+          .thumb img{ height:260px; }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="top">
+        <a class="back" href="/crop-suggestion">← Back to suggestions</a>
+        <div id="favWrap"></div>
+    </div>
+
+    <div id="detailRoot" class="detail" th:if="${crop}">
+        <div class="thumb">
+            <img id="cropImage" th:src="@{${crop.image}}" alt="crop image" onerror="this.src='/images/no-image.png'">
+        </div>
+
+        <div class="info">
+            <div class="title">
+                <h2 id="cropName" th:text="${crop.name}">Crop name</h2>
+                <div class="chip" id="seasonChip" th:text="${crop.season}">Season</div>
+            </div>
+
+            <div class="chips">
+                <div class="chip" id="harvestChip">Harvest: <span id="harvestText"></span></div>
+                <div class="chip" id="wateringChip">Water: <span id="waterText"></span></div>
+                <div class="chip" id="fertChip">Fertilizer: <span id="fertText"></span></div>
+            </div>
+
+            <div class="icons-row">
+                <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2s-6 5.5-6 9a6 6 0 0012 0c0-3.5-6-9-6-9z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="small" id="waterLabel"></span></div>
+                <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 11h18M12 3v18" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span class="small" id="sowLabel"></span></div>
+                <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.2"/></svg><span class="small" id="descLabel"></span></div>
+            </div>
+
+            <div class="section">
+                <h4>How to Sow</h4>
+                <p id="sowingText" class="small"></p>
+            </div>
+
+            <div class="section">
+                <h4>Watering</h4>
+                <p id="wateringText" class="small"></p>
+            </div>
+
+            <div class="section">
+                <h4>Fertilizer</h4>
+                <p id="fertTextLong" class="small"></p>
+            </div>
+
+            <div class="section">
+                <h4>Harvesting</h4>
+                <p id="harvestTextLong" class="small"></p>
+            </div>
+
+            <div class="related">
+                <h4>Related crops (recommended)</h4>
+                <div id="relatedGrid" class="related-grid"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="noCrop" th:if="${crop == null}" style="display:none;">
+        <p>Crop not found.</p>
+    </div>
+
+</div>
+
+<script>
+    // This page expects a server rendered crop object (Thymeleaf) OR we can fetch by URL id.
+    // To support both, we'll attempt to parse current path for /crop/{id}
+    (function(){
+      function $(id){ return document.getElementById(id); }
+      const path = location.pathname || '';
+      const idMatch = path.match(/\/crop\/(\d+)/);
+      const cropId = idMatch ? idMatch[1] : null;
+
+      async function fetchCrop(id){
+        const res = await fetch(`/api/crops/${id}`);
+        if (!res.ok) throw new Error('Not found');
+        return res.json();
+      }
+
+      // helper: short
+      function safe(s){ return s || '-'; }
+
+      async function init(){
+        if (!cropId) return; // assume server rendered Thymeleaf filled page
+        try{
+          const crop = await fetchCrop(cropId);
+          $('cropImage').src = crop.image || '/images/no-image.png';
+          $('cropName').textContent = crop.name || 'Crop';
+          $('seasonChip').textContent = crop.season || '-';
+          $('harvestText').textContent = crop.harvesting || '-';
+          $('waterText').textContent = crop.water || '-';
+          $('fertText').textContent = crop.fertilizer || '-';
+          $('sowingText').textContent = crop.sowing || '-';
+          $('wateringText').textContent = crop.water || '-';
+          $('fertTextLong').textContent = crop.fertilizer || '-';
+          $('harvestTextLong').textContent = crop.harvesting || '-';
+          $('waterLabel').textContent = short(crop.water);
+          $('sowLabel').textContent = short(crop.sowing);
+          $('descLabel').textContent = (crop.description || '').slice(0,80) + (crop.description && crop.description.length>80 ? '…':'');
+
+          // favorites button
+          const favWrap = document.getElementById('favWrap');
+          const favKey = 'favCrops_v1';
+          const fList = JSON.parse(localStorage.getItem(favKey) || '[]');
+          const isFav = fList.includes(crop.id);
+          const btn = document.createElement('button'); btn.className='btn btn-ghost'; btn.textContent = isFav ? '★ Favorite' : '☆ Favorite';
+          btn.addEventListener('click', ()=>{
+            const s = new Set(JSON.parse(localStorage.getItem(favKey) || '[]'));
+            if (s.has(crop.id)){ s.delete(crop.id); btn.textContent='☆ Favorite'; } else { s.add(crop.id); btn.textContent='★ Favorite'; }
+            localStorage.setItem(favKey, JSON.stringify(Array.from(s)));
+          });
+          favWrap.appendChild(btn);
+
+          // related crops based on season or soil: call recommend endpoint with soil or fallback to predict
+          let related = [];
+          if (crop && crop.name){
+            // prefer soil recommend using heuristics: try extracting soil name from crop name (not reliable) — we just call recommend with 'loamy' as fallback
+            related = await fetch(`/api/recommend/soil?soil=loamy`).then(r=>r.json()).catch(()=>[]);
+          }
+          renderRelated(related, crop.id);
+
+        } catch(e){
+          console.error(e);
+          document.getElementById('noCrop').style.display='block';
+          document.getElementById('detailRoot').style.display='none';
+        }
+      }
+
+      function short(t){ if (!t) return ''; return t.length>40 ? t.slice(0,40)+'…' : t; }
+
+      function renderRelated(list, currentId){
+        const grid = document.getElementById('relatedGrid'); grid.innerHTML='';
+        if (!list || list.length===0){ grid.innerHTML = '<div class="small">No related crops available.</div>'; return; }
+        for (const c of list.slice(0,6)){
+          if (c.id === currentId) continue;
+          const el = document.createElement('div'); el.className='related-card';
+          el.innerHTML = `<img src="${c.image||'/images/no-image.png'}" onerror="this.src='/images/no-image.png'"><div>
+              <div style="font-weight:600">${c.name}</div>
+              <div class="small">Season: ${c.season || '-'}</div>
+            </div>`;
+          el.addEventListener('click', ()=> location.href = `/crop/${c.id}`);
+          grid.appendChild(el);
+        }
+      }
+
+      init();
+    })();
+</script>
+</body>
+</html>

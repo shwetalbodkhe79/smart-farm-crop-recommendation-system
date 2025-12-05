@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>Register</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/meyer-reset/2.0/reset.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.2/css/all.min.css"/>
+
+    <style>
+        * {
+            box-sizing: border-box; /* FIXES overflow issue */
+        }
+
+        body {
+            background: linear-gradient(135deg, #A8C0FF, #3F2B96);
+            font-family: 'Poppins', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .register-container {
+            width: 380px;
+            padding: 35px;
+            background: white;
+            border-radius: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #3F2B96;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .input-box {
+            width: 100%;
+            margin: 15px 0;
+            position: relative;
+        }
+
+        .input-box input {
+            width: 100%;
+            padding: 12px 45px 12px 15px; /* icon space fixed */
+            border-radius: 12px;
+            border: 2px solid #ddd;
+            outline: none;
+            font-size: 15px;
+            transition: .3s;
+        }
+
+        .input-box input:focus {
+            border-color: #3F2B96;
+            box-shadow: 0 0 8px rgba(63,43,150,0.3);
+        }
+
+        .input-box i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%); /* Perfect vertical alignment */
+            font-size: 18px;
+            color: #3F2B96;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #3F2B96;
+            border: none;
+            color: white;
+            font-size: 17px;
+            border-radius: 12px;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: .3s;
+        }
+
+        button:hover {
+            background: #2A1F6F;
+        }
+
+        .footer {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .footer a {
+            color: #3F2B96;
+            font-weight: 600;
+        }
+
+        .error-msg {
+            margin-top: 10px;
+            font-size: 14px;
+            color: red;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+<div class="register-container">
+    <h2>Create Account</h2>
+
+    <form th:action="@{/register}" method="post">
+
+        <div class="input-box">
+            <input type="text" name="username" placeholder="Enter Username" required />
+            <i class="fa fa-user"></i>
+        </div>
+
+        <div class="input-box">
+            <input type="password" name="password" placeholder="Enter Password" required />
+            <i class="fa fa-lock"></i>
+        </div>
+
+        <button type="submit">Register</button>
+
+        <p class="error-msg" th:text="${error}"></p>
+
+    </form>
+
+    <div class="footer">
+        Already have an account?
+        <a th:href="@{/login}">Login here</a>
+    </div>
+</div>
+</body>
+</html>
